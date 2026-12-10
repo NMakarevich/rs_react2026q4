@@ -16,10 +16,10 @@ export function SearchResults(props: SearchResultsProps) {
   );
 
   return (
-    <ul className={styles.list}>
+    <div className={styles.list}>
       {results.map((city) => (
         <City onClick={selectCity} key={city.id} city={city} />
       ))}
-    </ul>
+    </div>
   );
 }
