@@ -1,5 +1,7 @@
 import Search from './components/Search/Search.tsx';
 
+import styles from './App.module.scss';
+
 /**
  * Placeholder starting point.
  *
@@ -10,9 +12,11 @@ import Search from './components/Search/Search.tsx';
  */
 export function App() {
   return (
-    <main>
-      <h1 className={'heading'}>Weather Dashboard</h1>
-      <Search />
+    <main className={styles.main}>
+      <div className={styles.container}>
+        <h1 className={styles.heading}>Weather Dashboard</h1>
+        <Search />
+      </div>
     </main>
   );
 }

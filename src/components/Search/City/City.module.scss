@@ -1,0 +1,21 @@
+.city {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 16px;
+  background-color: transparent;
+  border: 1px solid #938f99;
+  border-radius: 8px;
+  color: #e6e0e9;
+  cursor: pointer;
+  transition: border-color 0.2s;
+}
+
+.city:hover {
+  border-color: #e6e0e9;
+}
+
+.city-flag {
+  width: 24px;
+  height: 24px;
+}
