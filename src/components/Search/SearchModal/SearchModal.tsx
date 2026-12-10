@@ -6,19 +6,18 @@ import {
   useRef,
   useState,
 } from 'react';
-import type { SearchModalProps } from './types.ts';
+import type { CityResponse, SearchModalProps } from './types.ts';
 import { SearchResults } from '../SearchResults/SearchResults.tsx';
 import styles from './SearchModal.module.scss';
-import useDebounce from './useDebounce.tsx';
 import { BASE_URL } from '../constants.ts';
 import type { CityType } from '../City/types.ts';
 
 export default function SearchModal(props: SearchModalProps) {
   const [cities, setCities] = useState<CityType[]>([]);
+  const [timerId, setTimerId] = useState<null | ReturnType<typeof setTimeout>>();
+  const [pending, setPending] = useState(false);
   const inputRef = useRef<HTMLInputElement>(null);
   const { setCity, onCloseModal } = props;
-
-  const { value, debounceInput } = useDebounce(400);
 
   useEffect(() => {
     if (inputRef.current) {
@@ -28,9 +27,45 @@ export default function SearchModal(props: SearchModalProps) {
 
   const handleInputChange = useCallback(
     (e: ChangeEvent<HTMLInputElement>) => {
-      debounceInput(e.target.value);
+      if (timerId) {
+        clearTimeout(timerId);
+        setTimerId(null);
+      }
+      setTimerId(
+        setTimeout(async () => {
+          const searchTerm = e.target.value;
+          setPending(true);
+          if (searchTerm) {
+            const url = `${BASE_URL}/search`;
+            const requestUrl = new URL(url);
+            requestUrl.searchParams.set('name', encodeURI(searchTerm));
+            try {
+              const response = await fetch(requestUrl);
+              if (!response.ok) {
+                throw new Error(`Response returned ${response.status}}`);
+              }
+              const data = (await response.json()) as CityResponse;
+              if (data.results) {
+                setCities(data.results);
+              } else {
+                setCities([]);
+              }
+            } catch (error) {
+              if (error instanceof Error) {
+                console.log(error.message);
+              } else {
+                console.log('Something went wrong');
+              }
+              setCities([]);
+            }
+          } else {
+            setCities([]);
+          }
+          setPending(false);
+        }, 400),
+      );
     },
-    [debounceInput],
+    [timerId],
   );
 
   const handleEscPress = useCallback(
@@ -42,19 +77,6 @@ export default function SearchModal(props: SearchModalProps) {
     [onCloseModal],
   );
 
-  useEffect(() => {
-    if (value) {
-      const url = `${BASE_URL}/search`;
-      const requestUrl = new URL(url);
-      requestUrl.searchParams.set('name', encodeURI(value));
-      fetch(requestUrl)
-        .then((response) => response.json())
-        .then((data: { generationtime_ms: number; results: CityType[] }) =>
-          setCities(data.results),
-        );
-    }
-  }, [value]);
-
   return (
     <div className={styles.modal}>
       <div
@@ -65,7 +87,11 @@ export default function SearchModal(props: SearchModalProps) {
       ></div>
       <div className={styles['modal-content']}>
         <input onChange={handleInputChange} ref={inputRef} />
-        <SearchResults onCloseModal={onCloseModal} results={cities} setCity={setCity} />
+        {pending ? (
+          <p>Loading...</p>
+        ) : (
+          <SearchResults onCloseModal={onCloseModal} results={cities} setCity={setCity} />
+        )}
       </div>
     </div>
   );
