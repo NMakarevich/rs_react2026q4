@@ -36,7 +36,7 @@ export default function SearchModal(props: SearchModalProps) {
         setTimeout(async () => {
           const searchTerm = e.target.value;
           setPending(true);
-          if (searchTerm) {
+          if (searchTerm.length >= 3) {
             const url = `${BASE_URL}/search`;
             const requestUrl = new URL(url);
             requestUrl.searchParams.set('name', encodeURI(searchTerm));
@@ -93,6 +93,7 @@ export default function SearchModal(props: SearchModalProps) {
           placeholder="Enter City name"
           onChange={handleInputChange}
           ref={inputRef}
+          min={3}
         />
         {pending ? (
           <p>Loading...</p>
