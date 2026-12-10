@@ -3,6 +3,9 @@ import { createPortal } from 'react-dom';
 import SearchModal from './SearchModal/SearchModal.tsx';
 import { BASE_URL } from './constants.ts';
 import type { CityType } from './City/types.ts';
+import Input from './Input/Input.tsx';
+
+import styles from './Search.module.scss';
 
 export default function Search() {
   const [currentCity, setCurrentCity] = useState<CityType>();
@@ -32,13 +35,20 @@ export default function Search() {
   }, []);
 
   return (
-    <>
-      <input defaultValue={currentCity?.name} onFocus={showSearchModal} />
+    <section className={styles.search}>
+      <Input
+        id="selected-city"
+        name="selected-city"
+        type="text"
+        placeholder="Select city"
+        defaultValue={currentCity?.name}
+        onFocus={showSearchModal}
+      />
       {showModal &&
         createPortal(
           <SearchModal onCloseModal={() => setShowModal(false)} setCity={setCity} />,
           document.body,
         )}
-    </>
+    </section>
   );
 }
