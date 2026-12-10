@@ -14,9 +14,23 @@ export default function City(props: CityProps) {
   };
 
   return (
-    <li role={'menuitem'} onKeyDown={handleEnterPress} onClick={() => onClick(city)}>
     <button className={styles.city} onKeyDown={handleEnterPress} onClick={() => onClick(city)}>
-      {city.name}
+      <img
+        className={styles['city-flag']}
+        src={`${FLAG_URL}/${city.country_code.toLowerCase()}.svg`}
+        alt={`${city.name} flag`}
+      />
+      <div className={styles['city-info']}>
+        <h2 className={styles['city-heading']}>{city.name}</h2>
+        <div className={styles['city-description']}>
+          <p className={styles['country']}>
+            {city.country}{' '}
+            <span className={styles['city-coordinates']}>
+              ({city.latitude} {city.longitude})
+            </span>
+          </p>
+        </div>
+      </div>
     </button>
   );
 }

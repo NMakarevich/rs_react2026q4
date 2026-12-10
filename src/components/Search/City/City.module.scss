@@ -16,6 +16,17 @@
 }
 
 .city-flag {
-  width: 24px;
-  height: 24px;
+  height: 48px;
+}
+
+.city-info {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+}
+
+.city-description {
+  display: flex;
+  gap: 16px;
 }
