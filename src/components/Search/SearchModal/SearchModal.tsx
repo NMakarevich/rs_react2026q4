@@ -42,7 +42,7 @@ export default function SearchModal(props: SearchModalProps) {
             setErrorMessage('');
             const url = `${SEARCH_URL}/search`;
             const requestUrl = new URL(url);
-            requestUrl.searchParams.set('name', encodeURI(searchTerm));
+            requestUrl.searchParams.set('name', searchTerm);
             try {
               const response = await fetch(requestUrl);
               if (!response.ok) {
