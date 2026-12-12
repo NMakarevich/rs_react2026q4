@@ -12,6 +12,7 @@ import styles from './SearchModal.module.scss';
 import { SEARCH_URL } from '../constants.ts';
 import type { CityType } from '../City/types.ts';
 import Input from '../Input/Input.tsx';
+import Spinner from '../../Spinner/Spinner.tsx';
 
 export default function SearchModal(props: SearchModalProps) {
   const [cities, setCities] = useState<CityType[]>([]);
@@ -99,10 +100,11 @@ export default function SearchModal(props: SearchModalProps) {
           ref={inputRef}
           min={3}
         />
-        {status === 'pending' && <p>Loading...</p>}
-        {status === 'success' && (
-          <SearchResults onCloseModal={onCloseModal} results={cities} setCity={setCity} />
-        )}
+        {status === 'pending' && <Spinner />}
+        {status === 'success' ||
+          (status === 'idle' && cities.length > 0 && (
+            <SearchResults onCloseModal={onCloseModal} results={cities} setCity={setCity} />
+          ))}
         {status === 'error' && <p className={styles.error}>{errorMessage}</p>}
       </div>
     </div>
