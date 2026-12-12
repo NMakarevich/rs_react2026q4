@@ -64,8 +64,6 @@ export default function SearchModal(props: SearchModalProps) {
               }
               setStatus('error');
               setCities([]);
-            } finally {
-              setStatus('idle');
             }
           }
         }, 400),
@@ -101,10 +99,9 @@ export default function SearchModal(props: SearchModalProps) {
           min={3}
         />
         {status === 'pending' && <Spinner />}
-        {status === 'success' ||
-          (status === 'idle' && cities.length > 0 && (
-            <SearchResults onCloseModal={onCloseModal} results={cities} setCity={setCity} />
-          ))}
+        {status === 'success' && (
+          <SearchResults onCloseModal={onCloseModal} results={cities} setCity={setCity} />
+        )}
         {status === 'error' && <p className={styles.error}>{errorMessage}</p>}
       </div>
     </div>
