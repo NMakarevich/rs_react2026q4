@@ -1,50 +1,211 @@
-import { useCallback, useState } from 'react';
+import { type ChangeEvent, useCallback, useEffect, useMemo, useReducer, useState } from 'react';
 import { createPortal } from 'react-dom';
 import SearchModal from './SearchModal/SearchModal.tsx';
-import { CITY_URL } from './constants.ts';
+import { CITY_URL, IMPERIAL_UNITS, WIND_DIRECTIONS } from './constants.ts';
 import type { CityType } from './City/types.ts';
 import Input from './Input/Input.tsx';
 
 import styles from './Search.module.scss';
+import type {
+  Status,
+  Units,
+  WeatherAction,
+  WeatherFailureResponse,
+  WeatherState,
+  WeatherSuccessResponse,
+} from './types.ts';
+import Spinner from '../Spinner/Spinner.tsx';
+
+function reducer(weatherState: WeatherState, action: WeatherAction): WeatherState {
+  switch (action.type) {
+    case 'loading': {
+      return {
+        ...weatherState,
+        status: 'loading' as Status,
+        city: action.payload.city,
+        error: '',
+      };
+    }
+    case 'error': {
+      return {
+        ...weatherState,
+        status: 'error' as Status,
+        error: action.payload.error,
+      };
+    }
+    case 'updateUnits': {
+      return {
+        ...weatherState,
+        units: action.payload.units,
+        status: 'loading' as Status,
+      };
+    }
+    case 'success': {
+      return {
+        ...weatherState,
+        status: 'success' as Status,
+        weather: action.payload.weather,
+      };
+    }
+  }
+}
 
 export default function Search() {
-  const [currentCity, setCurrentCity] = useState<CityType>();
   const [showModal, setShowModal] = useState(false);
+
+  const initState: WeatherState = {
+    city: null,
+    weather: null,
+    status: 'idle',
+    units: 'metric',
+    error: '',
+  };
+
+  const [state, dispatch] = useReducer(reducer, initState);
 
   const showSearchModal = useCallback(() => {
     setShowModal(true);
   }, []);
 
-  const setCity = useCallback(async (city: CityType) => {
-    setCurrentCity(city);
-    const url = new URL(`${CITY_URL}/v1/forecast`);
-    const params = {
-      latitude: city.latitude,
-      longitude: city.longitude,
-    };
-    Object.entries(params).forEach(([key, value]) => {
-      url.searchParams.append(key, encodeURI(String(value)));
-    });
-    const response = await fetch(url.toString().replace(CITY_URL, ''));
-    const data = await response.json();
-    console.log(data);
-  }, []);
+  const loadWeather = useCallback(
+    async (city: CityType, units: Units) => {
+      if (!city) {
+        return;
+      }
+      const url = new URL(`${CITY_URL}/v1/forecast`);
+      const params = {
+        latitude: city.latitude,
+        longitude: city.longitude,
+        current: [
+          'temperature_2m',
+          'relative_humidity_2m',
+          'weather_code',
+          'wind_speed_10m',
+          'wind_direction_10m',
+        ],
+        ...(units === 'imperial' && IMPERIAL_UNITS),
+      };
+      Object.entries(params).forEach(([key, value]) => {
+        if (Array.isArray(value)) {
+          url.searchParams.append(key, encodeURI(value.join(',')));
+        } else url.searchParams.append(key, encodeURI(String(value)));
+      });
+      dispatch({ type: 'loading', payload: { city } });
+      try {
+        const response = await fetch(url.toString().replace(CITY_URL, ''));
+        if (!response.ok) {
+          const data: WeatherFailureResponse = await response.json();
+          throw new Error(data.reason);
+        }
+        const data: WeatherSuccessResponse = await response.json();
+
+        dispatch({
+          type: 'success',
+          payload: {
+            weather: {
+              temperature: `${data.current.temperature_2m} ${data.current_units.temperature_2m}`,
+              humidity: `${data.current.relative_humidity_2m} ${data.current_units.relative_humidity_2m}`,
+              weatherCode: `${data.current.weather_code} ${data.current_units.weather_code}`,
+              windSpeed: `${data.current.wind_speed_10m} ${data.current_units.wind_speed_10m}`,
+              windDirection: data.current.wind_direction_10m,
+            },
+          },
+        });
+      } catch (error: unknown) {
+        if (error instanceof Error) {
+          dispatch({ type: 'error', payload: { error: error.message } });
+        } else {
+          dispatch({ type: 'error', payload: { error: 'Unknown error' } });
+        }
+      }
+    },
+    [dispatch],
+  );
+
+  const setCity = useCallback(
+    (city: CityType) => {
+      dispatch({ type: 'loading', payload: { city } });
+    },
+    [dispatch],
+  );
+
+  const windDirection = useMemo(() => {
+    if (state.weather) {
+      const angleQuadrant = Math.floor(state.weather.windDirection / 22.5);
+      return WIND_DIRECTIONS[angleQuadrant];
+    }
+  }, [state.weather]);
+
+  const handleChangeUnits = useCallback(
+    (event: ChangeEvent<HTMLInputElement>) => {
+      const {
+        target: { id },
+      } = event;
+      dispatch({ type: 'updateUnits', payload: { units: id as Units } });
+    },
+    [dispatch],
+  );
+
+  useEffect(() => {
+    if (state.city && state.status === 'loading') {
+      loadWeather(state.city, state.units);
+    }
+  }, [state.city, state.units, state.status, loadWeather]);
 
   return (
-    <section className={styles.search}>
-      <Input
-        id="selected-city"
-        name="selected-city"
-        type="text"
-        placeholder="Select city"
-        defaultValue={currentCity?.name}
-        onFocus={showSearchModal}
-      />
-      {showModal &&
-        createPortal(
-          <SearchModal onCloseModal={() => setShowModal(false)} setCity={setCity} />,
-          document.body,
-        )}
-    </section>
+    <>
+      <section className={`${styles.section} ${styles.search}`}>
+        <Input
+          id="selected-city"
+          name="selected-city"
+          type="text"
+          placeholder="Select city"
+          defaultValue={state.city?.name}
+          onFocus={showSearchModal}
+        />
+        {showModal &&
+          createPortal(
+            <SearchModal onCloseModal={() => setShowModal(false)} setCity={setCity} />,
+            document.body,
+          )}
+      </section>
+      {state.status === 'loading' && <Spinner />}
+      {state.status === 'error' && <p className={styles.error}>{state.error}</p>}
+      {state.status === 'success' && (
+        <section className={`${styles.section} ${styles.weather}`}>
+          <div className={styles.units}>
+            <span>Units: </span>
+            <div className={styles['units-radios']}>
+              <label className={styles['radio-label']}>
+                Metric
+                <input
+                  className="radio"
+                  type="radio"
+                  id="metric"
+                  name="unit"
+                  checked={state.units === 'metric'}
+                  onChange={handleChangeUnits}
+                />
+              </label>
+              <label className={styles['radio-label']}>
+                Imperial
+                <input
+                  className="radio"
+                  type={'radio'}
+                  id="imperial"
+                  name="unit"
+                  checked={state.units === 'imperial'}
+                  onChange={handleChangeUnits}
+                />
+              </label>
+            </div>
+          </div>
+          <p className={styles.info}>
+            Temperature: {state.weather?.temperature} Humidity: {state.weather?.humidity} Wind:{' '}
+            {state.weather?.windSpeed} {windDirection}
+          </p>
+        </section>
+      )}
+    </>
   );
 }

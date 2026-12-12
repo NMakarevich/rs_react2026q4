@@ -1,8 +1,53 @@
-.search {
+.section {
   display: flex;
   flex-direction: column;
-  width: 400px;
   padding: 16px;
   background-color: #211f26;
   border-radius: 16px;
+}
+
+.search {
+  width: 400px;
+}
+
+.weather {
+  width: 100%;
+}
+
+.error {
+  color: #f2b8b5;
+}
+
+.info {
+  text-align: center;
+}
+
+.units {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+
+.units-radios {
+  display: flex;
+  border: 1px solid #938f99;
+  border-radius: 8px;
+}
+
+.radio-label {
+  padding: 8px;
+  border-radius: 8px;
+  cursor: pointer;
+}
+
+.radio-label:has(input:checked) {
+  background-color: #ccc2dc;
+  color: #332d41;
+}
+
+.radio-label [type='radio'] {
+  width: 0;
+  height: 0;
+  opacity: 0;
+  appearance: none;
 }
