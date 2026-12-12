@@ -1,7 +1,7 @@
 import { useCallback, useState } from 'react';
 import { createPortal } from 'react-dom';
 import SearchModal from './SearchModal/SearchModal.tsx';
-import { BASE_URL } from './constants.ts';
+import { CITY_URL } from './constants.ts';
 import type { CityType } from './City/types.ts';
 import Input from './Input/Input.tsx';
 
@@ -17,7 +17,7 @@ export default function Search() {
 
   const setCity = useCallback(async (city: CityType) => {
     setCurrentCity(city);
-    const url = new URL(`${BASE_URL}/forecast`);
+    const url = new URL(`${CITY_URL}/v1/forecast`);
     const params = {
       latitude: city.latitude,
       longitude: city.longitude,
@@ -25,11 +25,7 @@ export default function Search() {
     Object.entries(params).forEach(([key, value]) => {
       url.searchParams.append(key, encodeURI(String(value)));
     });
-    const response = await fetch(url, {
-      headers: {
-        'Access-Control-Allow-Origin': '*',
-      },
-    });
+    const response = await fetch(url.toString().replace(CITY_URL, ''));
     const data = await response.json();
     console.log(data);
   }, []);
