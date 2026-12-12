@@ -9,14 +9,15 @@ import {
 import type { CityResponse, SearchModalProps } from './types.ts';
 import { SearchResults } from '../SearchResults/SearchResults.tsx';
 import styles from './SearchModal.module.scss';
-import { BASE_URL } from '../constants.ts';
+import { SEARCH_URL } from '../constants.ts';
 import type { CityType } from '../City/types.ts';
 import Input from '../Input/Input.tsx';
 
 export default function SearchModal(props: SearchModalProps) {
   const [cities, setCities] = useState<CityType[]>([]);
   const [timerId, setTimerId] = useState<null | ReturnType<typeof setTimeout>>();
-  const [pending, setPending] = useState(false);
+  const [status, setStatus] = useState<'idle' | 'pending' | 'success' | 'error'>('idle');
+  const [errorMessage, setErrorMessage] = useState('');
   const inputRef = useRef<HTMLInputElement>(null);
   const { setCity, onCloseModal } = props;
 
@@ -35,9 +36,10 @@ export default function SearchModal(props: SearchModalProps) {
       setTimerId(
         setTimeout(async () => {
           const searchTerm = e.target.value;
-          setPending(true);
+          setStatus('pending');
+          setErrorMessage('');
           if (searchTerm.length >= 3) {
-            const url = `${BASE_URL}/search`;
+            const url = `${SEARCH_URL}/search`;
             const requestUrl = new URL(url);
             requestUrl.searchParams.set('name', encodeURI(searchTerm));
             try {
@@ -46,23 +48,25 @@ export default function SearchModal(props: SearchModalProps) {
                 throw new Error(`Response returned ${response.status}}`);
               }
               const data = (await response.json()) as CityResponse;
-              if (data.results) {
+              if (data.results && data.results.length > 0) {
                 setCities(data.results);
+                setStatus('success');
               } else {
                 setCities([]);
+                throw new Error('City is not found');
               }
             } catch (error) {
               if (error instanceof Error) {
-                console.log(error.message);
+                setErrorMessage(error.message);
               } else {
-                console.log('Something went wrong');
+                setErrorMessage('Something went wrong');
               }
+              setStatus('error');
               setCities([]);
+            } finally {
+              setStatus('idle');
             }
-          } else {
-            setCities([]);
           }
-          setPending(false);
         }, 400),
       );
     },
@@ -95,11 +99,11 @@ export default function SearchModal(props: SearchModalProps) {
           ref={inputRef}
           min={3}
         />
-        {pending ? (
-          <p>Loading...</p>
-        ) : (
+        {status === 'pending' && <p>Loading...</p>}
+        {status === 'success' && (
           <SearchResults onCloseModal={onCloseModal} results={cities} setCity={setCity} />
         )}
+        {status === 'error' && <p className={styles.error}>{errorMessage}</p>}
       </div>
     </div>
   );
