@@ -37,9 +37,9 @@ export default function SearchModal(props: SearchModalProps) {
       setTimerId(
         setTimeout(async () => {
           const searchTerm = e.target.value;
-          setStatus('pending');
-          setErrorMessage('');
           if (searchTerm.length >= 3) {
+            setStatus('pending');
+            setErrorMessage('');
             const url = `${SEARCH_URL}/search`;
             const requestUrl = new URL(url);
             requestUrl.searchParams.set('name', encodeURI(searchTerm));
