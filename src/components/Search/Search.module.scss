@@ -1,6 +1,7 @@
 .section {
   display: flex;
   flex-direction: column;
+  gap: 16px;
   padding: 16px;
   background-color: #211f26;
   border-radius: 16px;
@@ -12,14 +13,16 @@
 
 .weather {
   width: 100%;
+  min-height: 200px;
 }
 
 .error {
   color: #f2b8b5;
+  margin: auto;
 }
 
 .info {
-  text-align: center;
+  margin: auto;
 }
 
 .units {

@@ -37,7 +37,7 @@ function reducer(weatherState: WeatherState, action: WeatherAction): WeatherStat
       return {
         ...weatherState,
         units: action.payload.units,
-        status: 'loading' as Status,
+        status: weatherState.city ? ('loading' as Status) : weatherState.status,
       };
     }
     case 'success': {
@@ -169,43 +169,44 @@ export default function Search() {
             document.body,
           )}
       </section>
-      {state.status === 'loading' && <Spinner />}
-      {state.status === 'error' && <p className={styles.error}>{state.error}</p>}
-      {state.status === 'success' && (
-        <section className={`${styles.section} ${styles.weather}`}>
-          <div className={styles.units}>
-            <span>Units: </span>
-            <div className={styles['units-radios']}>
-              <label className={styles['radio-label']}>
-                Metric
-                <input
-                  className="radio"
-                  type="radio"
-                  id="metric"
-                  name="unit"
-                  checked={state.units === 'metric'}
-                  onChange={handleChangeUnits}
-                />
-              </label>
-              <label className={styles['radio-label']}>
-                Imperial
-                <input
-                  className="radio"
-                  type={'radio'}
-                  id="imperial"
-                  name="unit"
-                  checked={state.units === 'imperial'}
-                  onChange={handleChangeUnits}
-                />
-              </label>
-            </div>
+      <section className={`${styles.section} ${styles.weather}`}>
+        <div className={styles.units}>
+          <span>Units: </span>
+          <div className={styles['units-radios']}>
+            <label className={styles['radio-label']}>
+              Metric
+              <input
+                className="radio"
+                type="radio"
+                id="metric"
+                name="unit"
+                checked={state.units === 'metric'}
+                onChange={handleChangeUnits}
+              />
+            </label>
+            <label className={styles['radio-label']}>
+              Imperial
+              <input
+                className="radio"
+                type={'radio'}
+                id="imperial"
+                name="unit"
+                checked={state.units === 'imperial'}
+                onChange={handleChangeUnits}
+              />
+            </label>
           </div>
+        </div>
+        {!state.weather && <p className={styles.info}>Select city</p>}
+        {state.status === 'loading' && <Spinner />}
+        {state.status === 'error' && <p className={styles.error}>{state.error}</p>}
+        {state.status === 'success' && (
           <p className={styles.info}>
             Temperature: {state.weather?.temperature} Humidity: {state.weather?.humidity} Wind:{' '}
             {state.weather?.windSpeed} {windDirection}
           </p>
-        </section>
-      )}
+        )}
+      </section>
     </>
   );
 }
