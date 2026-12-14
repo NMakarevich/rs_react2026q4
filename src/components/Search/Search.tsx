@@ -1,4 +1,12 @@
-import { type ChangeEvent, useCallback, useEffect, useMemo, useReducer, useState } from 'react';
+import {
+  type ChangeEvent,
+  useCallback,
+  useEffect,
+  useMemo,
+  useReducer,
+  useRef,
+  useState,
+} from 'react';
 import { createPortal } from 'react-dom';
 import SearchModal from './SearchModal/SearchModal.tsx';
 import { CITY_URL, IMPERIAL_UNITS, WIND_DIRECTIONS } from './constants.ts';
@@ -52,6 +60,7 @@ function reducer(weatherState: WeatherState, action: WeatherAction): WeatherStat
 
 export default function Search() {
   const [showModal, setShowModal] = useState(false);
+  const abortController = useRef<AbortController | null>(null);
 
   const initState: WeatherState = {
     city: null,
@@ -71,6 +80,10 @@ export default function Search() {
     async (city: CityType, units: Units) => {
       if (!city) {
         return;
+      }
+      if (abortController.current) {
+        abortController.current.abort();
+        abortController.current = null;
       }
       const url = new URL(`${CITY_URL}/v1/forecast`);
       const params = {
@@ -92,7 +105,10 @@ export default function Search() {
       });
       dispatch({ type: 'loading', payload: { city } });
       try {
-        const response = await fetch(url.toString().replace(CITY_URL, ''));
+        abortController.current = new AbortController();
+        const response = await fetch(url.toString().replace(CITY_URL, ''), {
+          signal: abortController.current.signal,
+        });
         if (!response.ok) {
           const data: WeatherFailureResponse = await response.json();
           throw new Error(data.reason);
@@ -113,7 +129,9 @@ export default function Search() {
         });
       } catch (error: unknown) {
         if (error instanceof Error) {
-          dispatch({ type: 'error', payload: { error: error.message } });
+          if (error.name !== 'AbortError') {
+            dispatch({ type: 'error', payload: { error: error.message } });
+          }
         } else {
           dispatch({ type: 'error', payload: { error: 'Unknown error' } });
         }
