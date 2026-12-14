@@ -53,3 +53,11 @@ export type WeatherAction =
   | { type: 'success'; payload: { weather: Weather } }
   | { type: 'error'; payload: { error: string } }
   | { type: 'updateUnits'; payload: { units: Units } };
+
+export type SavedCity = {
+  status: Status;
+  city: CityType;
+  units: Units;
+  weather: Weather | null;
+  error: string;
+};

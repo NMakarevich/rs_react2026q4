@@ -15,6 +15,7 @@ import Input from './Input/Input.tsx';
 
 import styles from './Search.module.scss';
 import type {
+  SavedCity,
   Status,
   Units,
   WeatherAction,
@@ -23,6 +24,7 @@ import type {
   WeatherSuccessResponse,
 } from './types.ts';
 import Spinner from '../Spinner/Spinner.tsx';
+import useLocalStorage from '../../hooks/useLocalStorage.tsx';
 
 function reducer(weatherState: WeatherState, action: WeatherAction): WeatherState {
   switch (action.type) {
@@ -61,6 +63,7 @@ function reducer(weatherState: WeatherState, action: WeatherAction): WeatherStat
 export default function Search() {
   const [showModal, setShowModal] = useState(false);
   const abortController = useRef<AbortController | null>(null);
+  const [savedData, saveCity] = useLocalStorage<SavedCity[]>('saved_cities', []);
 
   const initState: WeatherState = {
     city: null,
@@ -164,6 +167,39 @@ export default function Search() {
     [dispatch],
   );
 
+  const isSaved = useMemo(() => {
+    if (state.city) {
+      const city = savedData.find((data) => data.city.id === state.city?.id);
+      if (city) {
+        return city.units === state.units;
+      }
+    }
+    return false;
+  }, [savedData, state.city, state.units]);
+
+  const addToSaved = useCallback(() => {
+    if (state.city) {
+      const data: SavedCity = {
+        ...state,
+        city: state.city,
+      };
+      const savedIndex = savedData.findIndex((saved) => saved.city.id === data.city.id);
+      if (savedIndex === -1) {
+        saveCity([...savedData, data]);
+      } else {
+        saveCity([...savedData.slice(0, savedIndex), data, ...savedData.slice(savedIndex + 1)]);
+      }
+    }
+  }, [saveCity, state, savedData]);
+
+  const deleteFromSaved = useCallback(
+    (id: number) => {
+      const data = savedData.filter((saved) => saved.city.id !== id);
+      saveCity(data);
+    },
+    [saveCity, savedData],
+  );
+
   useEffect(() => {
     if (state.city && state.status === 'loading') {
       loadWeather(state.city, state.units);
@@ -215,16 +251,49 @@ export default function Search() {
             </label>
           </div>
         </div>
-        {!state.weather && <p className={styles.info}>Select city</p>}
-        {state.status === 'loading' && <Spinner />}
-        {state.status === 'error' && <p className={styles.error}>{state.error}</p>}
-        {state.status === 'success' && (
-          <p className={styles.info}>
-            Temperature: {state.weather?.temperature} Humidity: {state.weather?.humidity} Wind:{' '}
-            {state.weather?.windSpeed} {windDirection}
-          </p>
-        )}
+        <div className={styles['weather-info']}>
+          {!state.weather && <p className={styles.info}>Select city</p>}
+          {state.status === 'loading' && <Spinner />}
+          {state.status === 'error' && <p className={styles.error}>{state.error}</p>}
+          {state.status === 'success' && (
+            <>
+              <h2 className={styles['heading']}>Weather in {state.city?.name}</h2>
+              <p className={styles.info}>
+                Temperature: {state.weather?.temperature} Humidity: {state.weather?.humidity} Wind:{' '}
+                {state.weather?.windSpeed} {windDirection}
+              </p>
+              {!isSaved && (
+                <button className={styles.button} onClick={addToSaved}>
+                  Save Result
+                </button>
+              )}
+            </>
+          )}
+        </div>
       </section>
+      {savedData.length > 0 && (
+        <section className={`${styles.section} ${styles.saved}`}>
+          <h2 className={styles.heading}>Saved Locations</h2>
+          <ul className={styles['saved-locations']}>
+            {savedData.map((data) => (
+              <li className={styles['saved-location']} key={data.city?.id}>
+                <h3>{data.city?.name} </h3>
+                <p className={styles.info}>
+                  Temperature: {data.weather?.temperature} Humidity: {data.weather?.humidity} Wind:{' '}
+                  {data.weather?.windSpeed} {windDirection}
+                </p>{' '}
+                <p>
+                  (Units: {data.units}, status: {data.status}
+                  {data.error ? `, error: ${data.error}` : ''})
+                </p>
+                <button className={styles.button} onClick={() => deleteFromSaved(data.city.id)}>
+                  Delete
+                </button>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
     </>
   );
 }
