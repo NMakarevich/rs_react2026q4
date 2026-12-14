@@ -25,6 +25,8 @@ import type {
 } from './types.ts';
 import Spinner from '../Spinner/Spinner.tsx';
 import useLocalStorage from '../../hooks/useLocalStorage.tsx';
+import ErrorBoundaryTrigger from '../ErrorBoundaryTrigger/ErrorBoundaryTrigger.tsx';
+import ErrorBoundary from '../ErrorBoundary/ErrorBoundary.tsx';
 
 function reducer(weatherState: WeatherState, action: WeatherAction): WeatherState {
   switch (action.type) {
@@ -294,6 +296,9 @@ export default function Search() {
           </ul>
         </section>
       )}
+      <ErrorBoundary>
+        <ErrorBoundaryTrigger />
+      </ErrorBoundary>
     </>
   );
 }
